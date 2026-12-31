@@ -7,3 +7,5 @@ __pycache__/
 public/
 resources/
 .hugo_build.lock
+
+aws-resources.log
