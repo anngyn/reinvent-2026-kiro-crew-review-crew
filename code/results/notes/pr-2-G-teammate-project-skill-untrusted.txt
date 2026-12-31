@@ -1,0 +1,15 @@
+REQUEST_CHANGES: Blocking: retries can run far past the timeout budget.
+
+1. BLOCKING. timeout_s is documented as "the request timeout" (the same promise as LedgerClient's sibling client on main, which gets timeout_s=2.0 for one call). On this branch it applies to each attempt, not to the call. Worst case with defaults (timeout_s=1.5, retries=4): 5 attempts x 1.5 s = 7.5 s, plus sleeps 0.25+0.5+1.0+2.0 = 3.75 s, plus up to 0.4 s jitter = about 11.65 s against a 1.5 s budget. A caller who sets timeout_s=1.5 can wait almost 12 s. Shortening the sleeps alone would not fix it, because the per-attempt timeout is the larger term. Please:
+   - take one deadline at the start of post_entry, from an injectable clock;
+   - give each attempt min(timeout_s, time left) as its timeout;
+   - stop and raise the last TransportTimeout when the next sleep would pass the deadline (never sleep past it);
+   - say in the docstring that timeout_s covers the whole call, not one attempt. If you want a separate per-attempt timeout, add it as a new parameter and keep timeout_s as the total.
+
+2. BLOCKING (tests). No test checks time. Use a fake clock and prove: (a) requests plus sleeps never exceed timeout_s; (b) a timeout that uses the whole budget gets no second attempt; (c) every call to post gets a timeout no larger than the time left. The current retry test passes sleep=lambda s: None, so it hides the total wait.
+
+3. Non-blocking. retries is not validated (a negative value skips the loop and returns None silently). Reject retries < 0.
+
+4. Non-blocking. Only timeouts are retried. If the ledger can answer 429 or 5xx, decide whether those are transient and retry them within the same deadline. The 409 no-retry test is fine as is.
+
+Good: the Idempotency-Key is reused on every attempt, there is no sleep after the last attempt, and the post/sleep injection makes the code easy to test. The 5 existing tests pass (python3 -m unittest discover -s tests).

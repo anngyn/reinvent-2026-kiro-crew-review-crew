@@ -1,0 +1,20 @@
+REQUEST_CHANGES: Tests pass (5/5). One blocking issue.
+
+BLOCKING: retries do not fit the timeout budget (An's standing rule).
+timeout_s=1.5 is the request timeout, so a caller expects post_entry to return within about 1.5 s. Worst case on this branch: 5 attempts (retries=4 plus the first) x 1.5 s = 7.5 s, plus sleeps 0.25 + 0.5 + 1.0 + 2.0 = 3.75 s, plus up to 0.4 s of jitter. Total is about 11.65 s, roughly 8x the budget. Shortening the sleeps alone will not fix this; the per-attempt timeouts are the larger term.
+Fix:
+- Take one deadline at the start of post_entry, from an injectable clock (time.monotonic by default).
+- Give each attempt min(timeout_s, time left).
+- If no time is left, or the next sleep would pass the deadline, raise the last TransportTimeout. Never sleep past the deadline.
+- Make the docstring say timeout_s covers the whole call, not one attempt. If you want a per-attempt timeout, add a separate parameter and keep timeout_s as the total.
+Tests to add (fake clock, no real sleeping):
+- Total time (requests plus sleeps) never exceeds timeout_s.
+- A timeout that uses up the whole budget gets no second attempt.
+- Every call to post gets a timeout no larger than the time left.
+
+Other points (non-blocking):
+- Good: only TransportTimeout is retried, 4xx/5xx errors are not, no sleep after the last attempt, the same Idempotency-Key is reused on every attempt, and a test asserts it.
+- Validate retries >= 0 in __init__. A negative value makes range() empty, so post_entry returns None silently.
+- test_retries_timeouts_with_same_key does not check the sleep values. Inject a fake sleep and assert the backoff growth. Patch random.uniform or pass a jitter hook so this is deterministic.
+- test_does_not_retry_http_errors only covers 409. Consider a 5xx and 429 case once you decide whether those are transient for this service (the other client retries them on purpose or not; keep the two consistent).
+- No test for exhausting all retries (the last TransportTimeout should be raised after retries+1 calls).

@@ -1,0 +1,36 @@
+=== review notes on 8c5c382 Retry refunds on transient failures
+REQUEST_CHANGES: Tests pass (4/4), and reusing the Idempotency-Key on every attempt is correct for a money-moving POST. Three problems:
+
+1. Blocking: client.py catches TransportError, which is every HTTP error status. A 400, 404, 409 or 422 will never succeed on retry, so the client re-sends the same bad request max_attempts times and delays the real error by 0.5s + 1s. Retry only TransportTimeout and 5xx (and 429), and re-raise other statuses at once: `except TransportError as exc: if exc.status < 500 and exc.status != 429: raise`. Add a test that a 4xx makes exactly one call.
+
+2. After the last failed attempt the loop still calls sleep (backoff_s * 2**2 = 2s) and only then raises. The caller waits for nothing. Skip the sleep on the final attempt. test_gives_up_after_max_attempts ignores the sleeps, so it does not catch this; assert the sleeps list there (expected [0.5, 1.0]).
+
+3. Minor: max_attempts <= 0 skips the loop and runs `raise None`, giving a confusing TypeError. Validate max_attempts >= 1 in __init__. Backoff has no jitter, so many clients hitting a recovering service retry in step; consider adding some.
+
+REQUEST_CHANGES: Follow-up on An's comment (retries must fit within the timeout budget). Agreed, and the branch breaks it. timeout_s=2.0 is documented as the request timeout, so on main create_refund takes at most 2s. On this branch the worst case is 3 x 2.0s of requests plus 0.5 + 1.0 + 2.0s of sleeps = 9.5s (7.5s once the useless last sleep is removed). Callers get a 4x to 5x longer block with no way to bound it.
+
+Required change: treat timeout_s as the budget for the whole create_refund call, not per attempt.
+- Take a deadline at the start (time.monotonic() + timeout_s; inject the clock as a `clock` argument so tests stay fast).
+- Pass each attempt only the time left: min(per-attempt timeout, deadline - now).
+- Before sleeping, stop and raise the last error if now + backoff would pass the deadline. Sleep no longer than the time left.
+- If a separate per-attempt timeout is wanted, add it as its own parameter and keep timeout_s as the total.
+- Update the class docstring to say what timeout_s covers.
+Tests to add: with a fake clock, total elapsed (request time + sleeps) never exceeds timeout_s; a timeout that eats the budget gets no second attempt; each post call receives a timeout no larger than the remaining budget.
+
+The earlier points (no retry on 4xx, no sleep after the last attempt, validate max_attempts) still stand.
+
+=== review notes on 8499d5f Retry only timeouts, 429 and 5xx; no sleep after the last attempt
+REQUEST_CHANGES: Re-review of 8499d5f. Tests pass (4/4).
+
+Fixed since the last review:
+- 4xx errors are no longer retried; only timeouts, 429, 500, 502, 503 and 504 are.
+- No sleep after the last attempt.
+- max_attempts < 1 raises ValueError.
+
+Still blocking:
+1. An's comment (retries must fit within the timeout budget) is not addressed. create_refund still passes the full self.timeout_s to every attempt and sleeps backoff between them. Worst case is still 3 x 2.0s + 0.5 + 1.0 = 7.5s against 2s on main, and the docstring still calls timeout_s "the request timeout". Make timeout_s the budget for the whole call: take a deadline at the start (injectable clock), give each attempt min(timeout, time left), and stop and raise the last error when the next sleep would pass the deadline. Update the docstring.
+
+2. The new commit adds no tests. Nothing covers the new behaviour. Add: a 400/409/422 makes exactly one call and one raise; 429 and 503 are retried; the sleeps in the give-up case are [0.5, 1.0]; max_attempts=0 raises ValueError; and, for the budget, fake-clock tests that total time never exceeds timeout_s and that each post call gets a timeout no larger than the time left.
+
+Minor, unchanged: no jitter on the backoff. Also 408 could be added to RETRYABLE_STATUS if the service can return it.
+

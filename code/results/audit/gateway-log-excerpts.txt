@@ -1,0 +1,8 @@
+# Review-crew gateway (KIROCREW_HOME=~/wskc-review-crew/home), local time UTC+7
+17:23:31 WARNING kiro_crew.sel [PID 73129]: SEL append failed for 1 events
+         (twice; traceback ends in OSError: [Errno 28] No space left on device)
+17:32:05 DEBUG kiro_crew.history [PID 82373]: Skill detection verdict for dashboard_chat-2-1798712562: no recurring procedure
+17:32:05 INFO kiro_crew.history [PID 82373]: Auto-skill: model proposed no skill candidate for session dashboard_chat-2-1798712562
+
+# Teammate gateway, second run (this one); stop on macOS
+❌ --expect-pid needs a pidfd (Linux) to pin the process it stops. Not signalling anything.

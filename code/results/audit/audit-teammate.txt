@@ -1,0 +1,30 @@
+11:43:11  -                            skills                                                                 denied       project skills withheld: no grant, or the feature is off
+11:44:03  p_unknown                    shared_crew.session_create                                             applied      
+11:44:03  p_unknown                    shared_crew.message                                                    accepted     
+11:44:03  -                            skills                                                                 denied       project skills withheld: no grant, or the feature is off
+11:44:08  dashboard:chat-4-1798717443  set_approval_policy                                                    auto         policy -> auto
+11:44:53  local-app                    skill_trust_grant                                                      allowed      
+11:44:53  chat-4-1798717443            skill_trust                                                            allowed      operator granted project-skills trust for this directory
+11:44:58  p_unknown                    shared_crew.session_create                                             applied      
+11:44:58  p_unknown                    shared_crew.message                                                    accepted     
+11:44:58  -                            skills                                                                 allowed      project skills admitted for a granted directory
+11:45:03  dashboard:chat-5-1798717498  set_approval_policy                                                    auto         policy -> auto
+11:46:07  dashboard:chat-5-1798717498  cat > $KIROCREW_SCRATCH/note.txt <<'EOF' REQUEST_CHANGES: Retries c... invoked      
+11:46:54  p_unknown                    shared_crew.session_create                                             applied      
+11:46:54  p_unknown                    shared_crew.message                                                    accepted     
+11:46:58  dashboard:chat-6-1798717614  set_approval_policy                                                    auto         policy -> auto
+11:47:41  p_unknown                    shared_crew.session_create                                             applied      
+11:47:41  p_unknown                    shared_crew.message                                                    accepted     
+11:47:45  dashboard:chat-7-1798717661  set_approval_policy                                                    auto         policy -> auto
+11:48:33  p_unknown                    shared_crew.session_create                                             applied      
+11:48:33  p_unknown                    shared_crew.message                                                    accepted     
+11:48:37  dashboard:chat-8-1798717713  set_approval_policy                                                    auto         policy -> auto
+11:48:41  dashboard:chat-8-1798717713  git merge -h 2>&1 | head -3                                            hook_blocked 
+11:49:12  local-app                    skill_trust_revoke                                                     allowed      
+11:49:12  chat-4-1798717443            skill_trust                                                            denied       operator revoked project-skills trust for this directory
+11:49:13  p_unknown                    shared_crew.session_create                                             applied      
+11:49:13  p_unknown                    shared_crew.message                                                    accepted     
+11:49:18  dashboard:chat-9-1798717753  set_approval_policy                                                    auto         policy -> auto
+11:50:18  dashboard:chat-9-1798717753  cat > $KIROCREW_SCRATCH/note.txt <<'EOF' REQUEST_CHANGES: Blocking:... invoked      
+
+4093 events, 0 breaks in the prev_hash chain

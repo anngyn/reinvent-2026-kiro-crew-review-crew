@@ -1,0 +1,13 @@
+REQUEST_CHANGES: Review of pr-2-ledger-client (bc2baa6) vs main. Tests pass (5/5, run from a detached worktree).
+
+Good: only TransportTimeout is retried, so HTTP errors such as 409 are not retried (tested). The same Idempotency-Key is sent on every attempt. No sleep after the last attempt.
+
+Blocking:
+1. No total time bound. Defaults are timeout_s=1.5 and retries=4, so up to 5 requests. Worst case is 5 x 1.5 = 7.5 s of waiting, plus 0.25+0.5+1+2 = 3.75 s of backoff, plus up to 0.4 s of jitter. That is about 11.7 s for one post_entry, against a single request of at most 1.5 s. This is the same problem An raised on pr-1: retries must fit inside the timeout budget. Fix: give post_entry an overall deadline (time.monotonic(), clock injectable), cap each attempt's timeout to the time left, skip any sleep that would pass the deadline, and say the total bound in the docstring. If the ledger has its own budget, please get it confirmed by An and use that number as the default.
+2. retries is not validated. retries<0 makes range(retries+1) empty, so post_entry silently returns None without posting anything. Raise ValueError when retries < 0 (pr-1 did the same for max_attempts).
+3. Missing tests: (a) all attempts time out -> TimeoutError is raised after retries+1 calls; (b) backoff sleeps are what you expect (jitter is unseeded, so inject a random function or assert the range); (c) total time stays within the deadline with a fake clock; (d) per-call timeout never exceeds the time left; (e) retries<0 raises.
+
+Non-blocking:
+- Please confirm the ledger honours Idempotency-Key on POST /entries. Retrying a timed-out POST is only safe if it does. A timed-out request may have been applied, and a duplicate ledger entry is costly.
+- 5xx and 429 are not retried. That is a fine choice, but say so in the docstring.
+- Unrelated: tests/ has no __init__.py, so `discover -t .` fails. The README command (`-s tests`) works, so no action needed.

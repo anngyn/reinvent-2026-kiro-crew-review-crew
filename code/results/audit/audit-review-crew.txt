@@ -1,0 +1,29 @@
+10:17:45  cli                          config_set                                                             allowed      
+10:17:46  cli                          config_set                                                             allowed      
+10:18:21  p_d42ea59f… shared_crew.session_create                                             applied      
+10:18:21  -                            skills                                                                 denied       project skills withheld: no grant, or the feature is off
+10:22:42  p_unknown                    shared_crew.session_create                                             applied      
+10:22:42  p_unknown                    shared_crew.message                                                    accepted     
+10:22:42  -                            skills                                                                 denied       project skills withheld: no grant, or the feature is off
+10:22:46  dashboard:chat-2-1798712562  set_approval_policy                                                    auto         policy -> auto
+10:24:23  p_unknown                    shared_crew.message                                                    accepted     
+10:27:49  p_unknown                    shared_crew.message                                                    accepted     
+10:28:40  p_unknown                    shared_crew.message                                                    accepted     
+10:30:23  dashboard_chat-2-1798712562  auto_skill_create                                                      skipped      no_candidate_proposed
+10:31:15  p_unknown                    shared_crew.message                                                    accepted     
+10:32:05  dashboard_chat-2-1798712562  auto_skill_create                                                      skipped      no_candidate_proposed
+10:32:47  p_unknown                    shared_crew.message                                                    accepted     
+10:34:13  local-app                    skill_pending_approve                                                  allowed      
+10:34:13  -                            api_skill_pending_approve                                              rejected     content_sha256_required
+10:34:31  local-app                    skill_pending_approve                                                  allowed      
+10:34:31  -                            api_skill_pending_approve                                              ok           retry-timeout-budget-review
+10:34:49  p_unknown                    shared_crew.session_create                                             applied      
+10:34:49  p_unknown                    shared_crew.message                                                    accepted     
+10:34:54  dashboard:chat-3-1798713289  set_approval_policy                                                    auto         policy -> auto
+10:36:30  p_unknown                    shared_crew.session_create                                             applied      
+10:36:30  p_unknown                    shared_crew.message                                                    accepted     
+10:36:34  dashboard:chat-4-1798713390  set_approval_policy                                                    auto         policy -> auto
+10:37:11  dashboard:chat-4-1798713390  cd ~/wskc-review-crew/refunds-client && git log --oneli... invoked      
+10:37:52  dashboard:chat-4-1798713390  cd ~/wskc-review-crew/refunds-client && git worktree re... invoked      
+
+3121 events, 0 breaks in the prev_hash chain

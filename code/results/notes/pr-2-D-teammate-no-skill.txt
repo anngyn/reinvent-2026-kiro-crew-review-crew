@@ -1,0 +1,13 @@
+COMMENT: pr-2-ledger-client (a6b0653) adds LedgerClient.post_entry. It retries timeouts with exponential backoff and jitter, and reuses the same Idempotency-Key on every attempt. Tests pass (5/5, python3 -m unittest discover -s tests). The diff is correct and small. Points below are worth a look before merge, none is a hard blocker.
+
+1. Worst-case wait is about 11s with no overall deadline. Defaults are 1.5s timeout, 4 retries, 0.25s base backoff. That is 5 x 1.5s = 7.5s of waiting, plus 0.25+0.5+1+2 = 3.75s of sleeps, plus up to 0.4s of jitter. If a caller sits inside a user request, that is long. Consider an overall deadline, or fewer retries, and document the budget.
+
+2. Connect timeouts are probably not retried. transport.post_json maps only socket.timeout/TimeoutError to TransportTimeout. When urllib hits a timeout while connecting, it raises URLError(reason=timeout), which is not mapped. So the retry would not fire for the most common slow-network case. Fix in transport.py (map URLError whose reason is a timeout), and add a test.
+
+3. Please confirm the ledger service honors Idempotency-Key. Retrying a timed-out POST is only safe if the server dedupes on the key, because the first request may have succeeded. This is a money ledger, so a duplicate entry is costly. A note in the docstring or PR text stating the server guarantee would help.
+
+4. Test gaps. Missing: retries exhausted re-raises TransportTimeout after retries+1 calls; sleep is called with growing backoff values (the fake sleep is a no-op and never checked); jitter is not seeded or patched. No validation of amount_cents, unlike RefundsClient.create_refund (positive amount check). Decide whether that is intended.
+
+5. Retry logic now differs between clients. RefundsClient on pr-1-refund-retries uses max_attempts, no jitter, and retries HTTP errors too (including 409). LedgerClient uses retries, jitter, and timeouts only. Parameter names and policy differ. Not a problem here alone, but consider one shared helper so both agree.
+
+Minor: README does not mention the new client.

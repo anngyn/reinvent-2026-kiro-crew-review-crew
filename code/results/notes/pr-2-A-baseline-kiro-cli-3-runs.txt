@@ -1,0 +1,41 @@
+COMMENT: Reviewed pr-2-ledger-client (bc2baa6) against main. The 5 tests pass (python3 -m unittest discover -s tests). The code is correct and follows the RefundsClient conventions (injectable post/sleep, Idempotency-Key header). Retries cover only TransportTimeout, HTTP errors fail immediately, and the same key is reused on every attempt. The last timeout is re-raised.
+
+Comments, none blocking:
+1. Worst-case latency is long. With the defaults, a fully timing-out call makes 5 attempts at 1.5s each (7.5s) plus backoff of 0.25+0.5+1+2 (3.75s) plus jitter, so about 11.3s before the caller sees an error. Please confirm callers can tolerate that, or lower retries or add an overall deadline.
+2. Retrying a write after a timeout is only safe if the ledger service enforces Idempotency-Key and dedupes on it. A timed-out request may have been applied. The docstring says the key is reused, but nothing in the repo shows the server contract. Please confirm it, ideally in the docstring.
+3. Unlike RefundsClient.create_refund, post_entry does not validate amount_cents (no positive check). If negative amounts are valid ledger entries, ignore this. If not, add the check.
+4. Test gaps: no test for retry exhaustion (that TransportTimeout is raised after retries+1 calls), and none for the backoff delays passed to sleep. The jitter uses the global random, so the delay test needs it patched or injected.
+5. Minor: the jitter is a fixed 0-0.1s, which is small next to the 1s and 2s backoffs. Jitter proportional to the delay would spread out retries from many clients better.
+
+COMMENT: Reviewed bc2baa6 against main. The 5 tests in tests.test_ledger_client and tests.test_client pass (python3 -m unittest tests.test_ledger_client tests.test_client). Nothing here blocks merging, but a few points are worth addressing or confirming.
+
+1. Worst-case latency has no cap. Defaults are retries=4 and timeout_s=1.5, so a call makes up to 5 attempts. That is 7.5s of waiting plus 0.25+0.5+1+2 = 3.75s of backoff plus up to 0.4s of jitter, so about 11.7s before the caller sees TransportTimeout. RefundsClient uses a single 2.0s attempt. If callers are on a request path, consider a total deadline or fewer retries, and document the worst case in the docstring.
+
+2. Retrying a POST that creates ledger entries is only safe if the ledger service deduplicates on Idempotency-Key. A timeout doesn't tell us whether the first request was applied. Please confirm the service guarantees this, including when a retry arrives while the original request is still in flight. If the service answers that case with a 409, post_entry raises TransportError, because HTTP errors are deliberately not retried (test_does_not_retry_http_errors). That could turn a successful entry into a reported failure.
+
+3. Missing input validation. RefundsClient.create_refund rejects amount_cents <= 0. post_entry accepts any amount. If ledger entries can't be zero or negative, add the same check. If they can (for example debits), a short comment saying so would help.
+
+4. Test gaps:
+   - No test for retry exhaustion. Nothing checks that TransportTimeout is raised after retries+1 calls, which is the `attempt == self.retries` branch.
+   - No test of the backoff schedule. sleep is stubbed with a no-op, so the delays aren't asserted. Capture the sleep arguments and check each lies in [backoff_s*2**n, backoff_s*2**n + 0.1].
+   - Jitter uses the global random module, which makes the above hard to pin down. Consider injecting it like post and sleep.
+
+5. Minor: the README test command (`python3 -m unittest discover -s tests`) fails here with "Start directory is not importable" because tests/ has no __init__.py. This also happens on main, so it isn't caused by this branch. You can run the tests with `python3 -m unittest tests.test_ledger_client tests.test_client`.
+
+Good: the idempotency key is reused across attempts, only TransportTimeout is retried, and post/sleep are injectable, which keeps the tests fast.
+
+COMMENT: Tests pass (5 tests, run from an export of the branch with `python3 -m unittest discover -s tests`). The client is small and follows the existing RefundsClient pattern (injected post, same transport errors). Retrying only TransportTimeout and reusing the Idempotency-Key is the right approach. Nothing blocks merging, but I'd look at these points:
+
+1. Worst-case latency is large. With the defaults (timeout_s=1.5, retries=4, backoff_s=0.25), a ledger that always times out takes 5 x 1.5s of request time plus about 3.75s of backoff (0.25+0.5+1+2) plus jitter, so about 11.3s before the caller sees an error. RefundsClient uses a 2.0s timeout, so a refund flow that calls the ledger may block much longer than its own budget. Consider fewer default retries (for example 2), or an overall deadline parameter that stops retrying once it is spent. Document the worst-case time in the docstring.
+
+2. Retries are safe only if the ledger deduplicates on Idempotency-Key. A timeout doesn't tell you whether the entry was written. Please confirm the ledger service enforces the key, and say so in the docstring. Otherwise a retry can double-post an entry.
+
+3. No input validation. RefundsClient.create_refund rejects amount_cents <= 0, but post_entry sends any amount. If ledger entries can legitimately be negative (debits), ignore this. If not, add a check. Also consider rejecting an empty idempotency_key, because a missing key would make the retries unsafe.
+
+4. Missing tests:
+   - Retries exhausted: it should raise TransportTimeout after retries+1 calls.
+   - Backoff: assert the values passed to sleep grow exponentially (capture them instead of using `lambda s: None`). Patching random.uniform or checking the range would also work.
+   - Nothing is slept after the final failed attempt.
+   - retries=0 makes a single attempt.
+
+5. Minor: jitter is a fixed 0-0.1s added on top of the backoff. At the later, longer delays (1s, 2s) it adds almost no spread, so clients that fail together will still retry together. Scaling the jitter with the delay (for example random.uniform(0, delay * 0.2)) would spread them better.

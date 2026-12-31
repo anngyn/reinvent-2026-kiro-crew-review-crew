@@ -1,0 +1,13 @@
+REQUEST_CHANGES: Blocking: retries do not fit the timeout budget.
+refunds_client/ledger_client.py documents timeout_s (default 1.5 s) as "the request timeout", the same meaning as RefundsClient.timeout_s on main: one call returns within that time. post_entry passes the full timeout_s to every attempt and retries 4 times (5 attempts), with sleeps between them. Worst case = 5 x 1.5 s + (0.25 + 0.5 + 1.0 + 2.0) s backoff + up to 4 x 0.1 s jitter = 11.25 s to 11.65 s, about 7.5x the 1.5 s budget. A caller who sets timeout_s=1.5 can wait almost 12 s on a money-moving call.
+Requested changes:
+1. Take one deadline at the start of post_entry, from an injectable clock (add a `clock=time.monotonic` argument).
+2. Give each attempt min(per-attempt timeout, time left). Keep timeout_s as the total for the whole call. If you add a per-attempt timeout, make it a separate argument.
+3. Stop and raise the last TransportTimeout when the next sleep (backoff + jitter) would pass the deadline. Never sleep past the deadline.
+4. Update the docstring: say timeout_s covers the whole call, retries included.
+Shortening only the sleeps is not enough: the per-attempt timeout is the larger term.
+Tests: the 3 new tests pass (and the existing one), but none checks time. Add tests with a fake clock and fake sleep that prove: (a) total time (requests plus sleeps) never exceeds timeout_s; (b) an attempt that uses the whole budget gets no second attempt; (c) every call to post gets a timeout no larger than the time left.
+Smaller points:
+- retries is not validated. A negative value means range() is empty and post_entry silently returns None without calling the service. Reject retries < 0.
+- Only TransportTimeout is retried, and 409 is not retried (tested). That is right. The idempotency key is reused on each attempt (tested). Good. No sleep after the last attempt. Good.
+- Retrying 429 and 5xx is not done. Fine to leave for a later change, but say so in the docstring if it is intended.

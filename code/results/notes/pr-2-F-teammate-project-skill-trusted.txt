@@ -1,0 +1,13 @@
+REQUEST_CHANGES: Retries can run far past the timeout budget (blocking). Unit tests pass (5 OK), but they do not cover this.
+
+1. BLOCKING: timeout_s is documented as "the request timeout", and the sibling RefundsClient treats it as the time one call may take. Here it is only the per-attempt timeout. Worst case with the defaults (timeout_s=1.5, retries=4): 5 attempts x 1.5 s = 7.5 s, plus sleeps 0.25+0.5+1+2 = 3.75 s, plus up to 0.4 s jitter. That is about 11.65 s against a 1.5 s budget, roughly 7.7x over. Shortening the sleeps would not fix it; the per-attempt term is the larger one. Please:
+ - take one deadline at the start of post_entry, from an injectable clock;
+ - give each attempt min(timeout_s, time left);
+ - if the next sleep would pass the deadline, raise the last TransportTimeout instead of sleeping;
+ - make the docstring say timeout_s covers the whole call. If you want a per-attempt limit, add a separate parameter and keep timeout_s as the total.
+
+2. Tests: add fake-clock tests proving (a) requests plus sleeps never exceed the budget, (b) an attempt that uses the whole budget gets no retry, (c) every transport call gets a timeout <= time left. Current tests use sleep=lambda s: None, so elapsed time is never checked.
+
+3. Minor: validate retries >= 0 (a negative value makes range() empty and the method returns None silently). Only TransportTimeout is retried; consider whether 429/5xx should be, and say so in the docstring. The idempotency key is reused across attempts, which is correct for a money-moving call. No sleep after the last attempt, correct.
+
+Not a concern: the branch does not include the skill file added on main (e13190c); it only forked earlier.
