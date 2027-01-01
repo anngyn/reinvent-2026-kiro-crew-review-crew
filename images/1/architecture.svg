@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#232f3e"/>
+    </marker>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+
+  <!-- An's crew -->
+  <rect x="20" y="20" width="400" height="250" rx="8" fill="#f2f8fd" stroke="#147eba"/>
+  <text x="34" y="44" font-weight="bold" font-size="15">An's review crew</text>
+  <text x="34" y="62" fill="#555">KIROCREW_HOME=~/wskc-review-crew/home, port 6791</text>
+  <rect x="34" y="76" width="175" height="54" rx="5" fill="#fff" stroke="#999"/>
+  <text x="44" y="96">steering: review-crew.md</text>
+  <text x="44" y="114" fill="#555">comment / request changes</text>
+  <rect x="225" y="76" width="180" height="54" rx="5" fill="#fff" stroke="#c7511f"/>
+  <text x="235" y="96">PreToolUse guard</text>
+  <text x="235" y="114" fill="#555">exit 2 on merge, push, approve</text>
+  <rect x="34" y="142" width="175" height="54" rx="5" fill="#fff" stroke="#999"/>
+  <text x="44" y="162">memory (episodes)</text>
+  <text x="44" y="180" fill="#555">this crew only</text>
+  <rect x="225" y="142" width="180" height="54" rx="5" fill="#fff8e6" stroke="#ff9900"/>
+  <text x="235" y="162" font-weight="bold">skills/auto/retry-timeout-</text>
+  <text x="235" y="180" font-weight="bold">budget-review/SKILL.md</text>
+  <rect x="34" y="208" width="371" height="48" rx="5" fill="#fff" stroke="#999"/>
+  <text x="44" y="228">security_events.jsonl (audit log, hash chain)</text>
+  <text x="44" y="246" fill="#555">requests, tool calls, blocked calls, skill approval</text>
+
+  <!-- teammate crew -->
+  <rect x="540" y="20" width="400" height="250" rx="8" fill="#f2f8fd" stroke="#147eba"/>
+  <text x="554" y="44" font-weight="bold" font-size="15">Teammate's crew</text>
+  <text x="554" y="62" fill="#555">KIROCREW_HOME=~/wskc-review-crew/teammate/home, 6792</text>
+  <rect x="554" y="76" width="175" height="54" rx="5" fill="#fff" stroke="#999"/>
+  <text x="564" y="96">same steering</text>
+  <text x="564" y="114" fill="#555">never saw An's comment</text>
+  <rect x="745" y="76" width="180" height="54" rx="5" fill="#fff" stroke="#c7511f"/>
+  <text x="755" y="96">same guard</text>
+  <rect x="554" y="142" width="371" height="54" rx="5" fill="#fff8e6" stroke="#ff9900"/>
+  <text x="564" y="162">project skill: &lt;repo&gt;/.kiro/skills/…/SKILL.md</text>
+  <text x="564" y="180" fill="#555">loaded only after a trust grant for that directory</text>
+  <rect x="554" y="208" width="371" height="48" rx="5" fill="#fff" stroke="#999"/>
+  <text x="564" y="228">its own audit log</text>
+  <text x="564" y="246" fill="#555">nothing is merged with An's log</text>
+
+  <!-- repo -->
+  <rect x="250" y="330" width="460" height="120" rx="8" fill="#f7f7f7" stroke="#232f3e"/>
+  <text x="264" y="354" font-weight="bold" font-size="15">refunds-client (local git repo)</text>
+  <text x="264" y="376">main · pr-1-refund-retries (change 1) · pr-2-ledger-client (change 2)</text>
+  <text x="264" y="398">reviews are git notes: refs/notes/review</text>
+  <text x="264" y="420">verdicts: COMMENT or REQUEST_CHANGES, never APPROVE</text>
+  <text x="264" y="440" fill="#555">a person merges</text>
+
+  <!-- arrows -->
+  <line x1="200" y1="270" x2="320" y2="328" stroke="#232f3e" marker-end="url(#a)"/>
+  <text x="120" y="300">reviews, notes</text>
+  <line x1="760" y1="270" x2="640" y2="328" stroke="#232f3e" marker-end="url(#a)"/>
+  <text x="770" y="300">reviews, notes</text>
+  <path d="M405,170 C470,170 480,130 552,160" fill="none" stroke="#ff9900" stroke-width="2" marker-end="url(#a)"/>
+  <text x="436" y="128" fill="#c7511f">shared by commit</text>
+  <text x="436" y="144" fill="#c7511f">or by copy</text>
+</svg>
